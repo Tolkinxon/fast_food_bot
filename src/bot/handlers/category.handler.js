@@ -1,0 +1,114 @@
+const CategoryModel = require("../../model/Category.model");
+const ProductModel = require("../../model/Product.model");
+const UserModel = require("../../model/User.model");
+const { bot } = require("../bot");
+const katalogHandler = require("./katalog.handler");
+
+const addCategoryHandler = async (chatId) => {
+    const user = await UserModel.findOne({ chatId });
+    if (user.admin) {
+        await UserModel.findOneAndUpdate({ chatId }, { action: 'add_category' }, { new: true });
+        bot.sendMessage(chatId, 'Yangi kategoriyani nomini kiriting');
+    }
+    else {
+        bot.sendMessage(chatId, 'Sizga admin emassiz !');
+    }
+}
+
+const createCategoryHandler = async (msg) => {
+    const chatId = msg.chat.id;
+    const text = msg.text;
+    const user = await UserModel.findOne({ chatId });
+    if (user.admin) {
+        await CategoryModel.create({ tite: text });
+        await UserModel.findOneAndUpdate({ chatId }, { action: 'category' });
+        katalogHandler(chatId);
+    }
+    else {
+        bot.sendMessage(chatId, 'Sizga admin emassiz !');
+    }
+}
+
+const editCategoryHandler = async (chatId, msg, queryData = '-') => {
+    const category_id = queryData.split('-')[1];
+    const user = await UserModel.findOne({ chatId });
+    if (msg) {
+        const text = msg.text;
+        if (user.admin) {
+            await CategoryModel.findOneAndUpdate({ _id: user.tempCategoryId }, { tite: text });
+            await UserModel.findOneAndUpdate({ chatId }, { action: 'menu' });
+            katalogHandler(msg);
+        }
+        else {
+            bot.sendMessage(chatId, 'Sizga admin emassiz !');
+        }
+        return
+    }
+    if (user.admin) {
+        await UserModel.findOneAndUpdate({ chatId }, { action: 'edit_category', tempCategoryId: category_id }, { new: true });
+        bot.sendMessage(chatId, 'Kategoriyani yangi nomini kiriting');
+    }
+    else {
+        bot.sendMessage(chatId, 'Sizga admin emassiz !');
+    }
+}
+
+const deleteCategoryHandler = async (chatId, messageId, queryData = '-') => {
+    const category_id = queryData.split('-')[1];
+    const user = await UserModel.findOne({ chatId });
+    if (user.admin && !category_id) {
+        const categoryId = user.tempCategoryId;
+        const products = await ProductModel.find({ category: categoryId });
+        for (let product of products) {
+            await ProductModel.findByIdAndDelete(product._id);
+        }
+        await CategoryModel.findByIdAndDelete(categoryId);
+        await UserModel.findOneAndUpdate({ chatId }, { action: "menu" });
+        katalogHandler(chatId);
+        return
+    }
+    if (user.admin && category_id) {
+        await UserModel.findOneAndUpdate({ chatId }, { action: 'delete_category', tempCategoryId: category_id }, { new: true });
+        const category = await CategoryModel.findById(category_id);
+        bot.editMessageReplyMarkup({
+            inline_keyboard: [
+                user.admin ? [{ text: `${category.tite} qo'shish`, callback_data: `add_product-${category_id}` }] : [],
+                user.admin ? [{ text: `${category.tite} kategoriyasini qayta nomlash`, callback_data: `edit_category-${category_id}` }] : [],
+                user.admin ? [{ text: `Kategoriyani o'chirish`, callback_data: `delete_category` }, { text: `Bekor qilish`, callback_data: "cancel_category" }] : []
+            ]
+        }, {
+            chat_id: chatId,
+            message_id: messageId
+        });
+    }
+    else {
+        bot.sendMessage(chatId, 'Sizga admin emassiz !');
+    }
+}
+
+const cancelCategory = async (chatId, messageId) => {
+    const user = await UserModel.findOne({ chatId });
+    if (user.admin) {
+        const category = await CategoryModel.findById(user.tempCategoryId)
+        bot.editMessageReplyMarkup({
+            inline_keyboard: [
+                user.admin ? [{ text: `${category.tite} qo'shish`, callback_data: `add_product-${category._id}` }] : [],
+                user.admin ? [{ text: `${category.tite} kategoriyasini qayta nomlash`, callback_data: `edit_category-${category._id}` }] : [],
+                user.admin ? [{ text: `${category.tite} kategoriyasini o'chirish`, callback_data: `delete_category-${category._id}` }] : []
+            ]
+        }, {
+            chat_id: chatId,
+            message_id: messageId
+        });
+
+        await UserModel.updateOne({ chatId }, { action: 'menu' });
+        return
+    }
+    else {
+        bot.sendMessage(chatId, 'Sizga admin emassiz !');
+    }
+}
+
+
+
+module.exports = { addCategoryHandler, createCategoryHandler, editCategoryHandler, deleteCategoryHandler, cancelCategory }
