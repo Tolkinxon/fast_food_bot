@@ -14,7 +14,7 @@ module.exports = async (msg) => {
             status: true,
             action: "request_contact"
         });
-        bot.sendMessage(chatId, `Xush kelibsiz, ${msg.from.first_name}. Iltimos telefon raqamingizni yuboring`, {
+        bot.sendMessage(chatId, `Assalomu alaykum Nekuz Fast-Food boti ga xush kelibsiz bu bot orqali siz Nekuz MFY hududida Fast-Food buyurtma berishingiz mumkin!, ${msg.from.first_name}. Iltimos telefon raqamingizni yuboring`, {
             reply_markup: {
                 keyboard: [
                     [{text: "Kontaktni yuborish", request_contact: true}]
@@ -36,7 +36,7 @@ module.exports = async (msg) => {
             })
         }else{
             let updateUser = await UserModel.findOneAndUpdate({chatId}, {action: "menu"}, {new: true})
-            bot.sendMessage(chatId, `Menyuni tanlang, ${updateUser.admin ? "Admin": updateUser.name}`, {
+            bot.sendMessage(chatId, `Assalomu alaykum Nekuz Fast-Food boti ga xush kelibsiz bu bot orqali siz Nekuz MFY hududida Fast-Food buyurtma berishingiz mumkin!, ${updateUser.admin ? "Admin": updateUser.name}`, {
                 reply_markup: {
                     keyboard: updateUser.admin ? adminKeyboard: userKeyboard,
                     resize_keyboard: true

@@ -8,7 +8,7 @@ const addCategoryHandler = async (chatId) => {
     const user = await UserModel.findOne({ chatId });
     if (user.admin) {
         await UserModel.findOneAndUpdate({ chatId }, { action: 'add_category' }, { new: true });
-        bot.sendMessage(chatId, 'Yangi kategoriyani nomini kiriting');
+        bot.sendMessage(chatId, 'Yangi menuni nomini kiriting');
     }
     else {
         bot.sendMessage(chatId, 'Sizga admin emassiz !');
@@ -20,7 +20,7 @@ const createCategoryHandler = async (msg) => {
     const text = msg.text;
     const user = await UserModel.findOne({ chatId });
     if (user.admin) {
-        await CategoryModel.create({ tite: text });
+        await CategoryModel.create({ title: text });
         await UserModel.findOneAndUpdate({ chatId }, { action: 'category' });
         katalogHandler(chatId);
     }
@@ -35,7 +35,7 @@ const editCategoryHandler = async (chatId, msg, queryData = '-') => {
     if (msg) {
         const text = msg.text;
         if (user.admin) {
-            await CategoryModel.findOneAndUpdate({ _id: user.tempCategoryId }, { tite: text });
+            await CategoryModel.findOneAndUpdate({ _id: user.tempCategoryId }, { title: text });
             await UserModel.findOneAndUpdate({ chatId }, { action: 'menu' });
             katalogHandler(msg);
         }
@@ -72,10 +72,10 @@ const deleteCategoryHandler = async (chatId, messageId, queryData = '-') => {
         const category = await CategoryModel.findById(category_id);
         bot.editMessageReplyMarkup({
             inline_keyboard: [
-                user.admin ? [{ text: `${category.tite} qo'shish`, callback_data: `add_product-${category_id}` }] : [],
-                user.admin ? [{ text: `${category.tite} kategoriyasini qayta nomlash`, callback_data: `edit_category-${category_id}` }] : [],
-                user.admin ? [{ text: `Kategoriyani o'chirish`, callback_data: `delete_category` }, { text: `Bekor qilish`, callback_data: "cancel_category" }] : []
-            ]
+                user.admin ? [{ text: `${category.title} qo'shish`, callback_data: `add_product-${category_id}` }] : [],
+                user.admin ? [{ text: `${category.title} menuni qayta nomlash`, callback_data: `edit_category-${category_id}` }] : [],
+                user.admin ? [{ text: `Menuni o'chirish`, callback_data: `delete_category` }, { text: `Bekor qilish`, callback_data: "cancel_category" }] : []
+            ].filter(row => row.length > 0)
         }, {
             chat_id: chatId,
             message_id: messageId
@@ -92,10 +92,10 @@ const cancelCategory = async (chatId, messageId) => {
         const category = await CategoryModel.findById(user.tempCategoryId)
         bot.editMessageReplyMarkup({
             inline_keyboard: [
-                user.admin ? [{ text: `${category.tite} qo'shish`, callback_data: `add_product-${category._id}` }] : [],
-                user.admin ? [{ text: `${category.tite} kategoriyasini qayta nomlash`, callback_data: `edit_category-${category._id}` }] : [],
-                user.admin ? [{ text: `${category.tite} kategoriyasini o'chirish`, callback_data: `delete_category-${category._id}` }] : []
-            ]
+                user.admin ? [{ text: `${category.title} qo'shish`, callback_data: `add_product-${category._id}` }] : [],
+                user.admin ? [{ text: `${category.title} menuni qayta nomlash`, callback_data: `edit_category-${category._id}` }] : [],
+                user.admin ? [{ text: `${category.title} menuni o'chirish`, callback_data: `delete_category-${category._id}` }] : []
+            ].filter(row => row.length > 0)
         }, {
             chat_id: chatId,
             message_id: messageId

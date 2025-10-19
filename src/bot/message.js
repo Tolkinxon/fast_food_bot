@@ -29,7 +29,7 @@ bot.on('message', async (msg) => {
 
         else if (user.action.startsWith('order')) bookHandler(chatId, msg);
         else if (text == "Buyutrmalar") bookHandler(msg);
-        else if (text == "Katalog") katalogHandler(chatId);
+        else if (text == "Menu") katalogHandler(chatId);
         else if (text == "Savatcha") showBasket(chatId);
         else if (text == "Navbatdagi buyutrmalar") showAllBooksHandler(chatId);
         else if (text == "Buyurtmalarim") showBooks(chatId);

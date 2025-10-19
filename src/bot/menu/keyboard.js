@@ -1,6 +1,6 @@
 const adminKeyboard = [
     [
-        {text: "Katalog"}
+        {text: "Menu"}
     ],
     [
         {text: "Navbatdagi buyutrmalar"}
@@ -11,7 +11,7 @@ const adminKeyboard = [
 ];
 const userKeyboard = [
     [
-        {text: "Katalog"}, {text: "Savatcha"}
+        {text: "Menu"}, {text: "Savatcha"}
     ],
     [
         {text: "Buyurtmalarim"}, {text: "Aloqa"}

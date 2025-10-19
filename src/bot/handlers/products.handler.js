@@ -2,6 +2,7 @@ const CategoryModel = require("../../model/Category.model");
 const ProductModel = require("../../model/Product.model");
 const UserModel = require("../../model/User.model");
 const { bot } = require("../bot");
+const katalogHandler = require("./katalog.handler");
 
 const showProducts = async (chatId, category_id) => {
     const user = await UserModel.findOne({ chatId });
@@ -14,9 +15,9 @@ const showProducts = async (chatId, category_id) => {
                 remove_keyboard: true,
                 inline_keyboard: [
                     user.admin ? [{ text: `${category.tite} qo'shish`, callback_data: `add_product-${category_id}` }] : [],
-                    user.admin ? [{ text: `${category.tite} kategoriyasini qayta nomlash`, callback_data: `edit_category-${category_id}` }] : [],
-                    user.admin ? [{ text: `${category.tite} kategoriyasini o'chirish`, callback_data: `delete_category-${category_id}` }] : []
-                ]
+                    user.admin ? [{ text: `${category.tite} menusini qayta nomlash`, callback_data: `edit_category-${category_id}` }] : [],
+                    user.admin ? [{ text: `${category.tite} menusini o'chirish`, callback_data: `delete_category-${category_id}` }] : []
+                ].filter(row => row.length > 0)
             }
         })
         return
@@ -32,20 +33,20 @@ const showProducts = async (chatId, category_id) => {
                     user.admin ? [{ text: "O'chirish", callback_data: `delete_product-${product._id}` }] : [],
                     user.admin ? [{ text: "Taxrirlash", callback_data: `edit_product-${product._id}` }] : [],
                     !user.admin ? [{ text: '🛒 Sotib olish', callback_data: `basket_product-${product._id}` }] : []
-                ]
+                ].filter(row => row.length > 0)
             }
         });
     }
     if (user.admin) {
-        bot.sendMessage(chatId, `<b>${category.tite} </b> maxsulotlarini qo'shish yoki kategoriyani o'chirish`, {
+        bot.sendMessage(chatId, `<b>${category.tite} </b> maxsulotlarini qo'shish yoki menuni o'chirish`, {
             parse_mode: 'HTML',
             reply_markup: {
                 remove_keyboard: true,
                 inline_keyboard: [
                     user.admin ? [{ text: `${category.tite} qo'shish`, callback_data: `add_product-${category_id}` }] : [],
-                    user.admin ? [{ text: `${category.tite} kategoriyasini qayta nomlash`, callback_data: `edit_category-${category_id}` }] : [],
-                    user.admin ? [{ text: `${category.tite} kategoriyasini o'chirish`, callback_data: `delete_category-${category_id}` }] : []
-                ]
+                    user.admin ? [{ text: `${category.tite} menusini qayta nomlash`, callback_data: `edit_category-${category_id}` }] : [],
+                    user.admin ? [{ text: `${category.tite} menusini o'chirish`, callback_data: `delete_category-${category_id}` }] : []
+                ].filter(row => row.length > 0)
             }
         })
     }
@@ -75,12 +76,11 @@ const addProductHandler = async (chatId, queryData = '-', msg) => {
                 break;
 
             case 'add_product_img':
-                if (msg.photo) {
+                if (msg.photo && !msg.text) {
                     const fileId = msg.photo.at(-1).file_id;
                     await ProductModel.findByIdAndUpdate(user.draftProductId, { img: fileId });
                     await UserModel.updateOne({ chatId }, { action: 'menu', draftProductId: null });
-                    bot.sendMessage(chatId, "Mahsulot qo'shildi");
-                }
+                 }
                 break;
         }
     }
@@ -115,7 +115,7 @@ const deleteProductHandler = async (chatId, messageId, queryData = '-',) => {
                 inline_keyboard: [
                     user.admin ? [{ text: `Maxsulotni o'chirishni tasdiqlash`, callback_data: `delete_product` }] : [],
                     user.admin ? [{ text: `Bekor qilish`, callback_data: "cancel" }] : []
-                ]
+                ].filter(row => row.length > 0)
             }, {
                 chat_id: chatId,
                 message_id: messageId
@@ -163,7 +163,7 @@ const updateProductHandler = async (chatId, messageId, queryData = '-',) => {
                     user.admin ? [{ text: `Masulotni narxini o'zgartirish`, callback_data: "edit_product_price" }] : [],
                     user.admin ? [{ text: `Masulotni rasmini o'zgartirish`, callback_data: "edit_product_img" }] : [],
                     user.admin ? [{ text: `Bekor qilish`, callback_data: "cancel" }] : []
-                ]
+                ].filter(row => row.length > 0)
             }, {
                 chat_id: chatId,
                 message_id: messageId
@@ -198,7 +198,7 @@ const editProductHandler = async (msg) => {
                                 user.admin ? [{ text: "O'chirish", callback_data: `delete_product-${product._id}` }] : [],
                                 user.admin ? [{ text: "Taxrirlash", callback_data: `edit_product-${product._id}` }] : [],
                                 !user.admin ? [{ text: '🛒 Sotib olish', callback_data: `basket_product-${product._id}` }] : []
-                            ]
+                            ].filter(row => row.length > 0)
                         }
                     });
                     break;
@@ -215,7 +215,7 @@ const editProductHandler = async (msg) => {
                                 user.admin ? [{ text: "O'chirish", callback_data: `delete_product-${product2._id}` }] : [],
                                 user.admin ? [{ text: "Taxrirlash", callback_data: `edit_product-${product2._id}` }] : [],
                                 !user.admin ? [{ text: '🛒 Sotib olish', callback_data: `basket_product-${product2._id}` }] : []
-                            ]
+                            ].filter(row => row.length > 0)
                         }
                     });
                     break;
@@ -234,7 +234,7 @@ const editProductHandler = async (msg) => {
                                     user.admin ? [{ text: "O'chirish", callback_data: `delete_product-${product2._id}` }] : [],
                                     user.admin ? [{ text: "Taxrirlash", callback_data: `edit_product-${product2._id}` }] : [],
                                     !user.admin ? [{ text: '🛒 Sotib olish', callback_data: `basket_product-${product2._id}` }] : []
-                                ]
+                                ].filter(row => row.length > 0)
                             }
                         });
                     }
@@ -256,7 +256,7 @@ const cancel = async (chatId, messageId) => {
                 user.admin ? [{ text: "O'chirish", callback_data: `delete_product-${user.draftProductId}` }] : [],
                 user.admin ? [{ text: "Taxrirlash", callback_data: `edit_product-${user.draftProductId}` }] : [],
                 !user.admin ? [{ text: '🛒 Sotib olish', callback_data: `basket_product-${user.draftProductId}` }] : []
-            ]
+            ].filter(row => row.length > 0)
         }, {
             chat_id: chatId,
             message_id: messageId

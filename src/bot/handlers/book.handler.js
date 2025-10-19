@@ -4,9 +4,60 @@ const UserModel = require("../../model/User.model");
 const { bot } = require("../bot");
 const { adminKeyboard, userKeyboard } = require("../menu/keyboard");
 
+const sendBooktoAdmin = async (chatId, bookId) => {
+    try {
+        // ⬇️ Eng eski buyurtma birinchi, eng yangi oxirida bo‘ladi
+        const book = await BookModel.findOne({_id: bookId})
+            .populate('products.product', { title: 1, price: 1 })
+            .sort({ createdAt: 1 });  // ⬅️ bu joyga e'tibor bering
+
+        if (!book) {
+            await bot.sendMessage(chatId, "📭 Hozircha hech qanday buyurtma yo‘q");
+            return;
+        }
+
+            let productText = '';
+            let total = 0;
+
+            for (const item of book.products) {
+                const sum = item.product.price * item.count;
+                total += sum;
+                productText += `📌 <b>${item.product.title}</b>\n` +
+                    `🧮 Soni: ${item.count} ta\n` +
+                    `💵 Narxi: ${item.product.price} so'm\n` +
+                    `📊 Jami: ${sum} so'm\n\n`;
+            }
+
+            const bookInfo =
+                `📝 <b>Buyurtma ID:</b> ${book._id}\n` +
+                `📍 <b>Manzil:</b> ${book.location}\n` +
+                `📞 <b>Telefon:</b> ${book.phone}\n` +
+                `🚚 <b>Yetkazish:</b> ${book.delivering}\n` +
+                `💳 <b>To'lov turi:</b> ${book.payment_type}\n` +
+                `📦 <b>Status:</b> ${book.status}\n` +
+                `💰 <b>Umumiy summa:</b> ${total} so'm\n\n` +
+                `📦 <b>Mahsulotlar:</b>\n${productText}`;
+
+            await bot.sendMessage(chatId, bookInfo, {
+                parse_mode: 'HTML',
+                reply_markup: {
+                    inline_keyboard: [
+                        [{ text: "Qabul qilindi", callback_data: `book_receive-${book._id}` }],
+                        [{ text: "Tayyorlanmoqda", callback_data: `book_preparing-${book._id}` }],
+                        [{ text: "Yetkazilmoqda", callback_data: `book_delivering-${book._id}` }],
+                    ]
+                }
+            });
+    } catch (err) {
+        console.error("showAllBooksHandler error:", err);
+        await bot.sendMessage(chatId, "⚠️ Buyurtmalarni ko‘rsatishda xatolik yuz berdi");
+    }
+};
+
 const bookHandler = async (chatId, msg) => {
     const basket = await BasketModel.findOne({ chatId });
     const user = await UserModel.findOne({ chatId })
+    const admin = await UserModel.findOne({admin: true});
     if (basket) {
         const newBook = await BookModel.create({ chatId, products: basket.products, phone: user.phone });
         await BasketModel.findOneAndDelete({ chatId });
@@ -27,10 +78,10 @@ const bookHandler = async (chatId, msg) => {
             case 'order_delivering':
                 await BookModel.findByIdAndUpdate(user.tempBookId, { delivering: msg.text });
                 await UserModel.updateOne({ chatId }, { action: 'order_payment_type' });
-                bot.sendMessage(chatId, "Naqt to'laysinmi yoki plastik orqali", {
+                bot.sendMessage(chatId, "Naqd to'laysinmi yoki karta orqali", {
                     reply_markup: {
                         keyboard: [
-                            [{ text: 'Naqt' }, { text: 'Plastik' }]
+                            [{ text: 'Naqd' }, { text: 'Karta orqali' }]
                         ],
                         resize_keyboard: true,
                         one_time_keyboard: true
@@ -46,10 +97,11 @@ const bookHandler = async (chatId, msg) => {
                 break;
 
             case 'order_location':
-                await BookModel.findByIdAndUpdate(user.tempBookId, { location: msg.text });
-                await UserModel.updateOne({ chatId }, { action: 'menu' });
-                await bot.sendContact(chatId, '+998774779844', "To'lqinxon");
-                await bot.sendMessage(chatId, "Qolgan ma'lumotlarni yuqoridagi kontaktga bog'lanish orqali olasiz")
+                const newBook = await BookModel.findByIdAndUpdate(user.tempBookId, { location: msg.text }, {new: true});
+                 await UserModel.updateOne({ chatId }, { action: 'menu' });
+                // await bot.sendContact(chatId, '+998774779844', "To'lqinxon");
+                sendBooktoAdmin(admin.chatId, newBook._id)
+                await bot.sendMessage(chatId, "Buyurtmangiz qabul qilindi sizga aloqaga chiqamiz")
                 await bot.sendMessage(chatId, `Menyuni tanlang,${user.admin ? "Admin" : user.name}`, {
                     reply_markup: {
                         keyboard: user.admin ? adminKeyboard : userKeyboard,
@@ -210,7 +262,7 @@ const refreshShowBooks = async (chatId, messageId, bookId) => {
             parse_mode: 'HTML',
             reply_markup: {
                 inline_keyboard: [
-                    [{ text: `${book.status == 'book_here' ? '📌' : ''} Yetkazildi`, callback_data: `book_here-${book._id}` }],
+                    [{ text: `${book.status == 'book_here' ? '📌' : ''} Yetkazildi`, callback_data: `book_here-${book._id}` }]
                 ]
             }
         });
@@ -260,7 +312,7 @@ const showBooks = async (chatId) => {
                 parse_mode: 'HTML',
                 reply_markup: {
                     inline_keyboard: [
-                        [{ text: "Yetkazildi", callback_data: `book_here-${book._id}` }],
+                        [{ text: "Yetkazildi", callback_data: `book_here-${book._id}` }]
                     ]
                 }
             });
