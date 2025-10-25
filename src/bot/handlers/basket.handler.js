@@ -1,35 +1,37 @@
 const BasketModel = require("../../model/Basket.model");
-const CategoryModel = require("../../model/Category.model");
-const ProductModel = require("../../model/Product.model");
 const UserModel = require("../../model/User.model");
 const { bot } = require("../bot");
-const katalogHandler = require("./katalog.handler");
 
 const addBasketHandler = async (chatId, messageId, queryData) => {
-    const user = await UserModel.findOne({ chatId });
-    const product_id = queryData.split('-')[1];
-    let basketProducts = await BasketModel.findOne({ chatId });
-    if (!basketProducts) {
-        basketProducts = await BasketModel.create({
-            chatId,
-            products: [{ product: product_id }]
-        });
-    }
-    else {
-        const find = basketProducts.products.find(item => item.product == product_id);
-        if (!find) {
-            await BasketModel.updateOne(
-                { _id: basketProducts._id },
-                {
-                    $push: {
-                        products: { product: product_id }
-                    }
-                }
-            );
+    try {
+        const user = await UserModel.findOne({ chatId });
+        const product_id = queryData.split('-')[1];
+        let basketProducts = await BasketModel.findOne({ chatId });
+        if (!basketProducts) {
+            basketProducts = await BasketModel.create({
+                chatId,
+                products: [{ product: product_id }]
+            });
         }
+        else {
+            const find = basketProducts.products.find(item => item.product == product_id);
+            if (!find) {
+                await BasketModel.updateOne(
+                    { _id: basketProducts._id },
+                    {
+                        $push: {
+                            products: { product: product_id }
+                        }
+                    }
+                );
+            }
 
+        }
     }
-
+    catch (err) {
+        console.error("addBasketHandler error:", err);
+        await bot.sendMessage(chatId, "⚠️ Savatchaga qo'shishda xatolik yuz berdi");
+    }
 }
 
 // const showBasket = async (chatId) => {
@@ -65,89 +67,34 @@ const addBasketHandler = async (chatId, messageId, queryData) => {
 // }
 
 const showBasket = async (chatId) => {
-    const basket = await BasketModel.findOne({ chatId })
-        .populate('products.product', { title: 1, price: 1 });
-    let total = 0;
-    if (!basket || basket.products.length === 0) {bot.sendMessage(chatId, "Savatcha bo'sh !"); return;}
+    try {
+        const basket = await BasketModel.findOne({ chatId })
+            .populate('products.product', { title: 1, price: 1 });
+        let total = 0;
+        if (!basket || basket.products.length === 0) { bot.sendMessage(chatId, "Savatcha bo'sh !"); return; }
 
-    for (let product of basket.products) {
-        const totalPrice = Number(product.product?.price) * product.count;
-        total += totalPrice
-        await bot.sendMessage(chatId,
-            `<b>${product.product.title}</b> - ${product.count} dona\n` +
-            `Jami: ${totalPrice} so'm`,
-            {
-                parse_mode: 'HTML',
-                reply_markup: {
-                    inline_keyboard: [
-                        [
-                            { text: "+", callback_data: `increment-${product.product._id}` },
-                            { text: "-", callback_data: `decrement-${product.product._id}` },
-                            { text: "❌Bekor qilish", callback_data: `remove-${product.product._id}` }
+        for (let product of basket.products) {
+            const totalPrice = Number(product.product?.price) * product.count;
+            total += totalPrice
+            await bot.sendMessage(chatId,
+                `<b>${product.product.title}</b> - ${product.count} dona\n` +
+                `Jami: ${totalPrice} so'm`,
+                {
+                    parse_mode: 'HTML',
+                    reply_markup: {
+                        inline_keyboard: [
+                            [
+                                { text: "+", callback_data: `increment-${product.product._id}` },
+                                { text: "-", callback_data: `decrement-${product.product._id}` },
+                                { text: "❌Bekor qilish", callback_data: `remove-${product.product._id}` }
+                            ]
                         ]
-                    ]
+                    }
                 }
-            }
-        );
-    }
-
-    await bot.sendMessage(chatId, `Ja'mi hisob - ${total} so'm / Buyurtma berish uchun tugmachani bosing`, {
-        parse_mode: 'HTML',
-        reply_markup: {
-            inline_keyboard: [
-                [
-                    { text: "Ja'mini hisoblash", callback_data: `total` },
-                    { text: "✅ Buyurtma berish", callback_data: 'order' }
-                ]
-            ]
+            );
         }
-    });
-};
 
-const refreshBasketMessage = async (chatId, messageId, productId) => {
-    const basket = await BasketModel.findOne({ chatId })
-        .populate('products.product', { title: 1, price: 1 });
-
-    const product = basket.products.find(p => p.product._id.toString() === productId);
-    if (!product) return;
-
-    const totalPrice = Number(product.product.price) * product.count;
-
-    await bot.editMessageText(
-        `<b>${product.product.title}</b> - ${product.count} dona\nJami: ${totalPrice} so'm`,
-        {
-            chat_id: chatId,
-            message_id: messageId,
-            parse_mode: 'HTML',
-            reply_markup: {
-                inline_keyboard: [
-                    [
-                        { text: "+", callback_data: `increment-${productId}` },
-                        { text: "-", callback_data: `decrement-${productId}` },
-                        { text: "❌ Bekor qilish", callback_data: `remove-${productId}` }
-                    ]
-                ]
-            }
-        }
-    );
-};
-
-const refreshBasketTotalMessage = async (chatId, messageId) => {
-    const basket = await BasketModel.findOne({ chatId })
-        .populate('products.product', { title: 1, price: 1 });
-    let total = 0;
-
-    for (let product of basket.products) {
-        const totalPrice = Number(product.product.price) * product.count;
-        total += totalPrice;
-    }
-
-
-    await bot.editMessageText(
-        `Ja'mi hisob - ${total} so'm / Buyurtma berish uchun tugmachani bosing`,
-        {
-            chat_id: chatId,
-            message_id: messageId,
+        await bot.sendMessage(chatId, `Ja'mi hisob - ${total} so'm / Buyurtma berish uchun tugmachani bosing`, {
             parse_mode: 'HTML',
             reply_markup: {
                 inline_keyboard: [
@@ -157,8 +104,86 @@ const refreshBasketTotalMessage = async (chatId, messageId) => {
                     ]
                 ]
             }
+        });
+
+
+    }
+    catch (err) {
+        console.error("showBasket error:", err);
+        await bot.sendMessage(chatId, "⚠️ Savatchadagi ma'lumotlarni ko'rsatishda xatolik yuz berdi");
+    }
+};
+
+const refreshBasketMessage = async (chatId, messageId, productId) => {
+    try {
+
+        const basket = await BasketModel.findOne({ chatId })
+            .populate('products.product', { title: 1, price: 1 });
+
+        const product = basket.products.find(p => p.product._id.toString() === productId);
+        if (!product) return;
+
+        const totalPrice = Number(product.product.price) * product.count;
+
+        await bot.editMessageText(
+            `<b>${product.product.title}</b> - ${product.count} dona\nJami: ${totalPrice} so'm`,
+            {
+                chat_id: chatId,
+                message_id: messageId,
+                parse_mode: 'HTML',
+                reply_markup: {
+                    inline_keyboard: [
+                        [
+                            { text: "+", callback_data: `increment-${productId}` },
+                            { text: "-", callback_data: `decrement-${productId}` },
+                            { text: "❌ Bekor qilish", callback_data: `remove-${productId}` }
+                        ]
+                    ]
+                }
+            }
+        );
+
+
+    }
+    catch (err) {
+        console.error("refreshBasketMessage error:", err);
+        await bot.sendMessage(chatId, "⚠️ Savatchadagi ma'lumotlarni ko‘rsatishda xatolik yuz berdi");
+    }
+};
+
+const refreshBasketTotalMessage = async (chatId, messageId) => {
+    try {
+        const basket = await BasketModel.findOne({ chatId })
+            .populate('products.product', { title: 1, price: 1 });
+        let total = 0;
+
+        for (let product of basket.products) {
+            const totalPrice = Number(product.product.price) * product.count;
+            total += totalPrice;
         }
-    );
+
+
+        await bot.editMessageText(
+            `Ja'mi hisob - ${total} so'm / Buyurtma berish uchun tugmachani bosing`,
+            {
+                chat_id: chatId,
+                message_id: messageId,
+                parse_mode: 'HTML',
+                reply_markup: {
+                    inline_keyboard: [
+                        [
+                            { text: "Ja'mini hisoblash", callback_data: `total` },
+                            { text: "✅ Buyurtma berish", callback_data: 'order' }
+                        ]
+                    ]
+                }
+            }
+        );
+    }
+    catch (err) {
+        console.error("refreshBasketTotalMessage error:", err);
+        await bot.sendMessage(chatId, "⚠️ Savatchadagi ma'lumotlarni ko‘rsatishda xatolik yuz berdi");
+    }
 };
 
 

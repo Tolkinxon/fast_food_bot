@@ -1,21 +1,29 @@
 const adminKeyboard = [
     [
-        {text: "Menu"}
+        { text: "📋 Menu" }
     ],
     [
-        {text: "Navbatdagi buyutrmalar"}
+        { text: "📦 Navbatdagi buyutrmalar" }
     ],
     [
-        {text: "Statistika"},
-    ],
+        { text: "📊 Statistika" }
+    ]
 ];
+
 const userKeyboard = [
     [
-        {text: "Menu"}, {text: "Savatcha"}
+        { text: "📋 Menu" }
     ],
     [
-        {text: "Buyurtmalarim"}, {text: "Aloqa"}
-    ],  
-]
+        { text: "🛒 Savatcha" }
+    ],
+    [
+        { text: "📝 Buyurtmalarim" }
 
-module.exports = {userKeyboard, adminKeyboard}
+    ],
+    [
+        { text: "📞 Aloqa" }
+    ]
+];
+
+module.exports = { userKeyboard, adminKeyboard };

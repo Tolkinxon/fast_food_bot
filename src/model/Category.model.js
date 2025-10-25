@@ -1,7 +1,7 @@
 const {Schema, model} = require("mongoose");
 
 const Category = new Schema({
-    tite: String,
+    title: String,
     status: {
         type: Boolean,
         default: true

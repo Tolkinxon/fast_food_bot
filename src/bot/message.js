@@ -17,23 +17,23 @@ bot.on('message', async (msg) => {
 
     // if(msg.chat.type !== 'private') return
     if (text == "/start") startHandler(msg);
-
     if (!user && text && text !== '/start') { bot.sendMessage(chatId, "/start orqali qayta ro'yihatdan o'ting"); return }
+
     if (user) {
         if (user.action == 'request_contact' && !user.phone) contactHandler(msg);
-        else if (user.action == 'add_category') createCategoryHandler(msg);
+        else if (user.action == 'add_category') createCategoryHandler(chatId, msg);
         else if (user.action == 'edit_category') editCategoryHandler(chatId, msg);
 
         else if (user.action.startsWith('add_product') && text !== "Mahsulot qo'shildi") addProductHandler(chatId, undefined, msg);
         else if (user.action.startsWith('edit_product')) editProductHandler(msg);
-
         else if (user.action.startsWith('order')) bookHandler(chatId, msg);
-        else if (text == "Buyutrmalar") bookHandler(msg);
-        else if (text == "Menu") katalogHandler(chatId);
-        else if (text == "Savatcha") showBasket(chatId);
-        else if (text == "Navbatdagi buyutrmalar") showAllBooksHandler(chatId);
-        else if (text == "Buyurtmalarim") showBooks(chatId);
-        else if (text == "Aloqa") bot.sendContact(chatId, '+998774779844', "To'lqinxon");
+        
+        else if (text.includes("Buyutrmalar")) bookHandler(chatId, msg);
+        else if (text.includes("Menu")) katalogHandler(chatId);
+        else if (text.includes("Savatcha")) showBasket(chatId);
+        else if (text.includes("Navbatdagi buyutrmalar")) showAllBooksHandler(chatId);
+        else if (text.includes("Buyurtmalarim")) showBooks(chatId);
+        else if (text.includes("Aloqa")) bot.sendContact(chatId, '+998774779844', "To'lqinxon");
     }
 
 })

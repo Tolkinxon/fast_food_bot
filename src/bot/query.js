@@ -5,7 +5,7 @@ const { bot } = require("./bot");
 const { addBasketHandler, refreshBasketMessage, refreshBasketTotalMessage } = require("./handlers/basket.handler");
 const { bookHandler, refreshShowAllBooksHandler, refreshShowBooks } = require("./handlers/book.handler");
 const { addCategoryHandler, editCategoryHandler, deleteCategoryHandler, cancelCategory } = require("./handlers/category.handler");
-const { showProducts, addProductHandler, deleteProductHandler, cancel, updateProductHandler } = require("./handlers/products.handler");
+const { showProducts, addProductHandler, deleteProductHandler, cancel, updateProductHandler, refreshShowProducts } = require("./handlers/products.handler");
 
 
 bot.on('callback_query', async (query) => {
@@ -29,7 +29,7 @@ bot.on('callback_query', async (query) => {
 
     if (queryData.startsWith('order')) bookHandler(chatId, { text: '' });
 
-    if (queryData.startsWith('basket_product')) addBasketHandler(chatId, messageId, queryData);
+    if (queryData.startsWith('basket_product')){ addBasketHandler(chatId, messageId, queryData); refreshShowProducts(chatId, messageId)}
 
     if (queryData.startsWith('increment-')) {
         const productId = queryData.split('-')[1];
@@ -37,13 +37,11 @@ bot.on('callback_query', async (query) => {
             { chatId, 'products.product': productId },
             { $inc: { 'products.$.count': 1 } }
         );
-        // yangilangan savatni ko‘rsatish
         await refreshBasketMessage(chatId, messageId, productId);
     }
 
     if (queryData.startsWith('decrement-')) {
         const productId = queryData.split('-')[1];
-
         const basket = await BasketModel.findOne({ chatId, 'products.product': productId });
         const item = basket.products.find(p => p.product.toString() === productId);
 
@@ -55,13 +53,10 @@ bot.on('callback_query', async (query) => {
 
             await refreshBasketMessage(chatId, messageId, productId);
         }
-        // Agar count 1 bo‘lsa hech narsa qilmaymiz, xabar ham chiqmaydi
     }
 
     if (queryData.startsWith('total')) {
-
         await refreshBasketTotalMessage(chatId, messageId);
-        // Agar count 1 bo‘lsa hech narsa qilmaymiz, xabar ham chiqmaydi
     }
 
     if (queryData.startsWith('remove-')) {
@@ -94,12 +89,10 @@ bot.on('callback_query', async (query) => {
         await refreshShowAllBooksHandler(chatId, messageId, bookId);
     }
 
-    
+
     if (queryData.startsWith('book_here')) {
         const bookId = queryData.split('-')[1];
         await BookModel.findByIdAndUpdate(bookId, { status: "book_here" })
         await refreshShowBooks(chatId, messageId, bookId);
     }
-
-
 })
